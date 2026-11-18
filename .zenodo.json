@@ -1,0 +1,31 @@
+{
+  "title": "Replication code for: Higher Education Enrollment Forecasting: A Hurdle-Stacking Machine Learning Algorithm",
+  "version": "1.0.0",
+  "upload_type": "software",
+  "publication_date": "2026-11-18",
+  "license": "MIT",
+  "access_right": "open",
+  "description": "Replication pipeline for 'Higher Education Enrollment Forecasting: A Hurdle-Stacking Machine Learning Algorithm'. Implements university-grouped five-fold cross-validation across five monotone/tree/linear base learners (POISE), institutional tier de-biasing, affordability attenuation, the exact-fill hurdle forecast (H), locally scaled split-conformal 90% prediction intervals, exact TreeSHAP attributions, a synthetic benchmarking dataset generator, and automatic generation of all manuscript tables and figures.",
+  "creators": [
+    {
+      "name": "Mai, Dat Tat",
+      "affiliation": "RMIT University",
+      "orcid": "0009-0006-5256-5646"
+    },
+    {
+      "name": "Kang, James Jin",
+      "affiliation": "RMIT University",
+      "orcid": "0000-0002-0242-4187"
+    }
+  ],
+  "keywords": [
+    "higher education",
+    "enrollment forecasting",
+    "admission quotas",
+    "phantom quotas",
+    "stacking ensemble",
+    "hurdle model",
+    "conformal prediction",
+    "Vietnam"
+  ]
+}

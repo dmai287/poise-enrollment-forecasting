@@ -1,0 +1,29 @@
+{
+  "title_to_code": {
+    "Example Program Title A": "PRG-A",
+    "Example Program Title B": "PRG-B"
+  },
+  "clusters": {
+    "IT_Computing": ["PRG-A", "PRG-C"],
+    "Eng_Tech": ["PRG-D", "PRG-E"],
+    "Engineering": ["PRG-F"],
+    "Business": ["PRG-G", "PRG-B"],
+    "Arch_Const": ["PRG-H"],
+    "Arts_Design": ["PRG-I"],
+    "Comm_Media": ["PRG-J"],
+    "SocSci_Psych": ["PRG-K"],
+    "Sci_Env": ["PRG-L"]
+  },
+  "keyword_codes": {
+    "semiconductor": "PRG-D",
+    "robotics": "PRG-E",
+    "data_ai_moet73": "PRG-G",
+    "data_ai_other": "PRG-A",
+    "cybersecurity": "PRG-C",
+    "logistics": "PRG-B",
+    "interior_design": "PRG-I",
+    "architecture": "PRG-H",
+    "psychology": "PRG-K"
+  },
+  "international_name_keywords": ["example international university"]
+}

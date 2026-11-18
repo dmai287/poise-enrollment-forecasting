@@ -1,0 +1,18 @@
+# Results and anything derived from real data: never commit
+outputs/
+tables/
+figures/
+data/
+synthetic_data/
+synthetic_outputs/
+synthetic_tables/
+synthetic_figures/
+*.csv
+*.xlsx
+*.xls
+crosswalk.json
+
+# Python & environments
+__pycache__/
+*.pyc
+.venv/
