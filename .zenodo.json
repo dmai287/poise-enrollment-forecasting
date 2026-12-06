@@ -1,31 +1,29 @@
 {
-  "title": "Replication code for: Higher Education Enrollment Forecasting: A Hurdle-Stacking Machine Learning Algorithm",
-  "version": "1.0.0",
+  "title": "Replication code for: Forecasting Against a Published Ceiling: Quota-Anchored Targets, Censored Benchmarks, and Out-of-Time Evaluation of University Intake",
+  "version": "2.1.0",
   "upload_type": "software",
-  "publication_date": "2026-11-18",
+  "publication_date": "2026-12-06",
   "license": "MIT",
   "access_right": "open",
-  "description": "Replication pipeline for 'Higher Education Enrollment Forecasting: A Hurdle-Stacking Machine Learning Algorithm'. Implements university-grouped five-fold cross-validation across five monotone/tree/linear base learners (POISE), institutional tier de-biasing, affordability attenuation, the exact-fill hurdle forecast (H), locally scaled split-conformal 90% prediction intervals, exact TreeSHAP attributions, a synthetic benchmarking dataset generator, and automatic generation of all manuscript tables and figures.",
+  "description": "Self-contained replication pipeline for 'Forecasting Against a Published Ceiling: Quota-Anchored Targets, Censored Benchmarks, and Out-of-Time Evaluation of University Intake'. Implements university-grouped five-fold cross-validation across quota-anchored log-fill ML stacks (QA-Stack, H-Hard, H-Soft, interior-only Cragg-ML), unanchored log-growth controls, canonical econometric/multilevel baselines (REML HLM, Capped L1, iterative Powell CLAD, upper-censored Tobit, Duan-smeared Cragg EV), cluster-weighted 90% split-conformal intervals, matched-feature exact TreeSHAP, quantile-consistent 2:1/3:1 asymmetric pinball-loss tests, paired MAE difference CIs, exact target-clipping audits, a synthetic benchmarking dataset generator, and automated generation of all manuscript tables and vector figures.",
   "creators": [
     {
       "name": "Mai, Dat Tat",
-      "affiliation": "RMIT University",
+      "affiliation": "RMIT University Vietnam",
       "orcid": "0009-0006-5256-5646"
     },
     {
       "name": "Kang, James Jin",
-      "affiliation": "RMIT University",
+      "affiliation": "RMIT University Vietnam",
       "orcid": "0000-0002-0242-4187"
     }
   ],
   "keywords": [
-    "higher education",
-    "enrollment forecasting",
-    "admission quotas",
-    "phantom quotas",
-    "stacking ensemble",
-    "hurdle model",
+    "forecast combination",
+    "censored regression",
+    "hurdle models",
+    "asymmetric loss",
     "conformal prediction",
-    "Vietnam"
+    "structural breaks"
   ]
 }

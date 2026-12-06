@@ -1,15 +1,10 @@
+# -*- coding: utf-8 -*-
 """
-Figures for the paper, built from the outputs of run_analysis.py.
-
-Writes:
-  fig2_accuracy.pdf          MAE against RMSE: census nowcast and 2025 nowcast
-  fig3_tails_intervals.pdf   cumulative error, worst majors first (2025); interval coverage by size
-
-Every series has its own colour, marker shape and direct label.
-
-Usage:
-    python make_figures.py [--outputs DIR] [--figures DIR]
+Vector figure generator built directly from `run_analysis.py` outputs.
+Writes `fig2_v3_accuracy.pdf` and `fig3_v3_tails_intervals.pdf` directly to `manuscript/figures/`.
 """
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -21,21 +16,21 @@ import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parent
-_ap = argparse.ArgumentParser(description="Draw the figures from the outputs of run_analysis.py.")
-_ap.add_argument("--outputs", default=str(REPO / "outputs"), help="folder written by run_analysis.py")
-_ap.add_argument("--figures", default=str(REPO / "figures"), help="folder for the figure PDFs")
+_ap = argparse.ArgumentParser(description=__doc__)
+_ap.add_argument("--outputs", default=str(REPO / "outputs"))
+_ap.add_argument("--figures", default=str(REPO.parent / "manuscript" / "figures"))
 _args = _ap.parse_args()
 OUT = Path(_args.outputs)
 FIG = Path(_args.figures)
 FIG.mkdir(parents=True, exist_ok=True)
 
-BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
-INK, INK2, GRID = "#0b0b0b", "#52514e", "#d9d8d4"
+BLUE, ORANGE, PURPLE, AQUA = "#2a78d6", "#eb6834", "#7c4dff", "#129e6d"
+INK, INK2, GRID = "#0b0b0b", "#4a4a48", "#d9d8d4"
 
 mpl.rcParams.update({
     "pdf.fonttype": 42, "ps.fonttype": 42,
-    "font.family": "serif", "font.serif": ["Times New Roman", "DejaVu Serif"], "mathtext.fontset": "stix",
-    "axes.labelsize": 9.5, "axes.titlesize": 10, "xtick.labelsize": 8.5, "ytick.labelsize": 8.5, "legend.fontsize": 8.2,
+    "font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "mathtext.fontset": "dejavusans",
+    "axes.labelsize": 9.5, "axes.titlesize": 10, "xtick.labelsize": 8.5, "ytick.labelsize": 8.5, "legend.fontsize": 7.8,
     "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2, "text.color": INK,
     "axes.spines.top": False, "axes.spines.right": False,
     "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "grid.linestyle": "-",
@@ -44,140 +39,238 @@ mpl.rcParams.update({
 
 GROUP_STYLE = {
     "Quota-based rule": dict(color=BLUE, marker="o"),
-    "Learner or POISE variant": dict(color=ORANGE, marker="s"),
-    "Hurdle model (H)": dict(color=AQUA, marker="D"),
+    "Unanchored growth ML": dict(color=ORANGE, marker="s"),
+    "Econometric (Tobit / Cragg)": dict(color=PURPLE, marker="^"),
+    "Quota-anchored ML & Hurdle": dict(color=AQUA, marker="D"),
 }
+
+
+def group_of(name: str) -> str:
+    if name.startswith(("Published quota", "0.95", "Lagged fill", "Tier-median")):
+        return "Quota-based rule"
+    if name.startswith(("Tobit", "Cragg")):
+        return "Econometric (Tobit / Cragg)"
+    if name.startswith(("QA-", "Jump-", "H-")):
+        return "Quota-anchored ML & Hurdle"
+    return "Unanchored growth ML"
+
+
 SHORT = {
     "Published quota S_t": "Quota", "Published quota S_2025": "Quota",
     "0.95 x S_t": "0.95 × quota", "0.95 x S_2025": "0.95 × quota",
-    "Lagged fill x S_t": "Lagged fill × quota", "Lagged fill x S_2025": "Lagged fill × quota",
-    "Random Forest (nowcast)": "Random Forest", "Monotone XGBoost (nowcast)": "XGBoost", "Huber linear (nowcast)": "Huber",
-    "P0 stack": "P0 stack", "P1 +de-bias": "P1 de-bias", "P2 +de-bias +cliff": "P2 +cliff",
-    "P3 +de-bias +cliff +130% cap": "P3 +cap", "H hurdle (exact-fill classifier)": "H",
+    "Lagged fill x S_t": "Lagged fill × S", "Lagged fill x S_2025": "Lagged fill × S",
+    "G0: Growth stack": "G0 stack", "G1: G0 + empirical tier de-bias": "G1 de-bias",
+    "G2: G1 + direct tuition decay": "G2 +tuition",
+    "Tobit (median)": "Tobit (med.)", "Cragg two-part (EV, Duan)": "Cragg (EV)",
+    "QA-Stack": "QA-Stack", "Jump-QA": "Jump-QA", "H-Hard": "H-Hard", "H-Soft": "H-Soft",
 }
 
 
-def group_of(name):
-    if name.startswith(("Published quota", "0.95", "Lagged fill")):
-        return "Quota-based rule"
-    if name.startswith("H hurdle"):
-        return "Hurdle model (H)"
-    return "Learner or POISE variant"
-
-
 def scatter_panel(ax, df, title, offsets, leaders=None):
-    """offsets: label -> (dx, dy, ha) in points; leaders: label -> (x, y) label position in data units, with a leader line."""
     leaders = leaders or {}
     for g, st in GROUP_STYLE.items():
         sub = df[df["group"] == g]
-        ax.scatter(sub["MAE"], sub["RMSE"], s=46, color=st["color"], marker=st["marker"], edgecolor="white",
-                   linewidth=1.2, zorder=3, label=g)
+        if len(sub):
+            ax.scatter(sub["MAE"], sub["RMSE"], s=48, color=st["color"], marker=st["marker"],
+                       edgecolor="white", linewidth=1.1, zorder=3, label=g)
     for _, r in df.iterrows():
-        if r["label"] in leaders:
-            ax.annotate(r["label"], (r["MAE"], r["RMSE"]), xytext=leaders[r["label"]], textcoords="data",
-                        fontsize=7.8, color=INK2, ha="center", va="bottom",
-                        arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6, shrinkA=1, shrinkB=4))
+        lbl = r["label"]
+        if lbl in leaders:
+            ax.annotate(lbl, (r["MAE"], r["RMSE"]), xytext=leaders[lbl], textcoords="data",
+                        fontsize=7.6, color=INK2, ha="center", va="center",
+                        arrowprops=dict(arrowstyle="-", color=INK2, lw=0.55, shrinkA=2, shrinkB=4))
         else:
-            dx, dy, ha = offsets.get(r["label"], (6, 0, "left"))
-            ax.annotate(r["label"], (r["MAE"], r["RMSE"]), xytext=(dx, dy), textcoords="offset points",
-                        fontsize=7.8, color=INK2, ha=ha, va="center")
+            dx, dy, ha = offsets.get(lbl, (6, 0, "left"))
+            ax.annotate(lbl, (r["MAE"], r["RMSE"]), xytext=(dx, dy), textcoords="offset points",
+                        fontsize=7.6, color=INK2, ha=ha, va="center")
     ax.set_title(title, loc="left", color=INK)
     ax.set_xlabel("Mean absolute error (students)")
     ax.set_ylabel("Root mean squared error (students)")
 
 
 def build_fig2():
+    summ = json.loads((OUT / "reanalysis_summary.json").read_text(encoding="utf-8"))
     c = pd.read_csv(OUT / "census_nowcast_benchmark.csv")
-    keep_c = ["Published quota S_t", "0.95 x S_t", "Lagged fill x S_t", "Random Forest (nowcast)", "Monotone XGBoost (nowcast)",
-              "Huber linear (nowcast)", "P0 stack", "P1 +de-bias", "P2 +de-bias +cliff", "P3 +de-bias +cliff +130% cap"]
-    c = pd.concat([c[c["Model"].isin(keep_c)], pd.read_csv(OUT / "mae_models_census.csv").query("Model.str.startswith('H hurdle')", engine="python")])
-    h = pd.read_csv(OUT / "holdout2025_benchmark.csv")
-    h = h[h["Sample"].str.startswith("Grain-consistent") & (h["Horizon"] == "Nowcast")]
-    keep_h = ["Published quota S_2025", "0.95 x S_2025", "Lagged fill x S_2025", "P0 stack", "P1 +de-bias",
-              "P2 +de-bias +cliff", "P3 +de-bias +cliff +130% cap"]
-    h = pd.concat([h[h["Model"].isin(keep_h)], pd.read_csv(OUT / "mae_models_holdout2025.csv").query("Model.str.startswith('H hurdle')", engine="python")])
+    keep_c = [
+        "Published quota S_t", "0.95 x S_t", "Lagged fill x S_t",
+        "G0: Growth stack", "G1: G0 + empirical tier de-bias", "G2: G1 + direct tuition decay",
+        "Tobit (median)", "Cragg two-part (EV, Duan)", "QA-Stack", "Jump-QA", "H-Hard", "H-Soft",
+    ]
+    c = c[c["Model"].isin(keep_c)].copy()
+
+    h = pd.read_csv(OUT / "holdout2025_all_nowcast.csv")
+    keep_h = [
+        "Published quota S_2025", "0.95 x S_2025", "Lagged fill x S_2025",
+        "G0: Growth stack", "G1: G0 + empirical tier de-bias",
+        "Tobit (median)", "Cragg two-part (EV, Duan)", "QA-Stack", "Jump-QA", "H-Hard", "H-Soft",
+    ]
+    h = h[h["Model"].isin(keep_h)].copy()
+
     for d in (c, h):
         d["group"] = d["Model"].map(group_of)
         d["label"] = d["Model"].map(SHORT)
 
-    with open(OUT / "reanalysis_summary.json", encoding="utf-8") as fh:
-        summ = json.load(fh)
-    n_c = summ["census"]["N"]
-    n_h = summ["holdout2025"]["groups_grain_clean"]
+    fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.35))
+    scatter_panel(
+        axes[0], c, f"(a) 2024 census, quota known (N = {summ['census']['N']:,})",
+        offsets={"Quota": (0, 8, "center"), "G0 stack": (-6, 0, "right"), "Lagged fill × S": (0, -9, "center"),
+                 "Cragg (EV)": (6, -1, "left")},
+        leaders={"0.95 × quota": (15.8, 34.8), "Tobit (med.)": (14.5, 29.8), "QA-Stack": (15.6, 31.8),
+                 "Jump-QA": (16.5, 33.2), "H-Hard": (9.8, 34.2), "H-Soft": (9.8, 30.8),
+                 "G1 de-bias": (19.6, 48.0), "G2 +tuition": (25.2, 48.0)},
+    )
+    axes[0].set_xlim(8.5, 27.8)
+    axes[0].set_ylim(26.2, 60.0)
+    axes[0].legend(loc="upper left", frameon=False)
 
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.2))
-    scatter_panel(axes[0], c, f"(a) 2024 census, quota known (N = {n_c:,})",
-                  {"Quota": (0, 7, "center"), "0.95 × quota": (6, -1, "left"), "Lagged fill × quota": (-6, -3, "right"),
-                   "H": (-6, 0, "right")},
-                  leaders={"P1 de-bias": (18.2, 48.0), "P3 +cap": (22.3, 52.8), "P2 +cliff": (26.5, 45.0),
-                           "P0 stack": (22.3, 57.2), "XGBoost": (24.0, 61.2), "Random Forest": (27.6, 61.2),
-                           "Huber": (27.8, 52.8)})
-    axes[0].set_xlim(9.2, 30.8)
-    axes[0].set_ylim(29.5, 63.5)
-    scatter_panel(axes[1], h, f"(b) 2025 holdout, quota known ({n_h:,} programs)",
-                  {"0.95 × quota": (0, -9, "center"), "Lagged fill × quota": (0, 7, "center")},
-                  leaders={"Quota": (18.35, 42.3), "H": (18.55, 40.05), "P0 stack": (19.75, 42.3),
-                           "P1 de-bias": (20.65, 41.05), "P2 +cliff": (21.35, 41.7), "P3 +cap": (21.55, 42.3)})
-    axes[1].set_xlim(17.6, 22.15)
-    axes[1].set_ylim(39.3, 44.2)
-    axes[1].legend(loc="upper left", frameon=False)
+    scatter_panel(
+        axes[1], h, f"(b) 2025 all-matched holdout (N = {summ['holdout2025']['N_all']:,})",
+        offsets={"G0 stack": (-6, 0, "right"), "G1 de-bias": (-6, 0, "right")},
+        leaders={"Quota": (20.8, 84.8), "Tobit (med.)": (22.8, 86.4), "0.95 × quota": (24.8, 76.4),
+                 "Cragg (EV)": (24.6, 84.0), "Lagged fill × S": (26.6, 81.8),
+                 "QA-Stack": (24.4, 78.0), "Jump-QA": (24.7, 79.6),
+                 "H-Soft": (19.6, 76.4), "H-Hard": (21.9, 76.0)},
+    )
+    axes[1].set_xlim(18.5, 33.2)
+    axes[1].set_ylim(75.0, 101.5)
     fig.tight_layout()
-    fig.savefig(FIG / "fig2_accuracy.pdf")
-    fig.savefig(OUT / "fig2_accuracy_preview.png", dpi=130)
+    fig.savefig(FIG / "fig2_v3_accuracy.pdf")
+    fig.savefig(OUT / "fig2_accuracy_preview.png", dpi=140)
     plt.close(fig)
 
 
 def build_fig3():
+    summ = json.loads((OUT / "reanalysis_summary.json").read_text(encoding="utf-8"))
     p = pd.read_csv(OUT / "holdout2025_group_predictions.csv")
-    p = p[p["grain_clean"]]
     y = p["Commence_2025"].to_numpy(float)
-    series = [("Quota", p["Published quota S_2025"], BLUE, "o"), ("POISE P1", p["P1 +de-bias"], ORANGE, "s"),
-              ("Hurdle H", p["H hurdle (exact-fill classifier)"], AQUA, "D")]
-    with open(OUT / "reanalysis_summary.json", encoding="utf-8") as fh:
-        summ = json.load(fh)
 
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.0))
+    series = [
+        ("Quota", p["Published quota S_2025"], BLUE, "o"),
+        ("G0 (growth)", p["G0: Growth stack"], ORANGE, "s"),
+        ("QA-Stack", p["QA-Stack"], PURPLE, "^"),
+        ("H-Soft", p["H-Soft"], AQUA, "D"),
+    ]
+    fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.1))
     ax = axes[0]
     n = len(y)
     share = np.arange(1, n + 1) / n * 100
-    end_offset = {"Quota": -4, "POISE P1": 0, "Hurdle H": 5}
     step = max(1, n // 12)
+    end_off = {"G0 (growth)": 4, "QA-Stack": 7, "Quota": 0, "H-Soft": -7}
     for name, pred, col, mk in series:
         ae = np.sort(np.abs(y - pred.to_numpy(float)))[::-1]
-        cum = np.cumsum(ae) / 1000
-        ax.plot(share, cum, color=col, label=f"{name} (MAE {ae.mean():.1f})")
-        ax.plot(share[::step], cum[::step], linestyle="none", marker=mk, markersize=5, color=col, markeredgecolor="white")
-        ax.annotate(name, (share[-1], cum[-1]), xytext=(4, end_offset[name]), textcoords="offset points",
-                    fontsize=7.8, color=INK2, va="center")
-    ax.set_xlim(0, 114)
-    ax.set_title("(a) 2025: cumulative absolute error, worst programs first", loc="left")
+        cum = np.cumsum(ae) / 1000.0
+        ax.plot(share, cum, color=col, label=f"{name} (MAE {ae.mean():.2f})")
+        ax.plot(share[::step], cum[::step], linestyle="none", marker=mk, markersize=4.8,
+                color=col, markeredgecolor="white")
+        ax.annotate(name, (share[-1], cum[-1]), xytext=(4, end_off[name]), textcoords="offset points",
+                    fontsize=7.5, color=INK2, va="center")
+    ax.set_xlim(0, 118)
+    ax.set_title(f"(a) 2025 all-matched holdout (N = {n:,}): cumulative error", loc="left")
     ax.set_xlabel("Share of programs, sorted by that model's error (%)")
     ax.set_ylabel("Cumulative absolute error (thousand students)")
-    ax.legend(loc="upper left", frameon=False)
+    ax.set_ylim(0, 115)
+    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.9, edgecolor="none")
 
     ax = axes[1]
     q = np.arange(1, 6)
-    cH = summ["mae_targeted_models"]["conformal_H"]  # intervals around the hurdle forecast H
-    cov = [("Census, local scale", cH["census_local"]["coverage_by_size_quintile"], BLUE, "o"),
-           ("Census, constant width", cH["census_constant"]["coverage_by_size_quintile"], ORANGE, "s"),
-           ("2025 holdout, local scale", cH["holdout_local"]["coverage_by_size_quintile"], AQUA, "D")]
+    c24 = summ["census"]["conformal_HSoft"]
+    c25 = summ["holdout2025"]["conformal_HSoft"]
+    cov = [
+        ("2024 census, cluster-valid local", c24["local_cluster"]["coverage_by_size_quintile"], BLUE, "o"),
+        ("2024 census, constant width", c24["constant_program"]["coverage_by_size_quintile"], ORANGE, "s"),
+        ("2025 holdout, cluster-valid local", c25["clean_local_cluster"]["coverage_by_size_quintile"], AQUA, "D"),
+        ("2025 holdout, program-level local", c25["clean_local_program"]["coverage_by_size_quintile"], PURPLE, "^"),
+    ]
     ax.axhline(90, color=INK2, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
-    ax.annotate("nominal 90%", (4.95, 90.7), fontsize=7.6, color=INK2, ha="right", va="bottom")
+    ax.annotate("nominal 90%", (1.06, 90.45), fontsize=7.6, color=INK2, ha="left", va="bottom")
     for name, vals, col, mk in cov:
-        ax.plot(q, vals, color=col, marker=mk, markersize=6, markeredgecolor="white", label=name)
+        ax.plot(q, vals, color=col, marker=mk, markersize=5.5, markeredgecolor="white", label=name)
     ax.set_xticks(q, ["1\n(smallest)", "2", "3", "4", "5\n(largest)"])
-    ax.set_ylim(60, 102)
-    ax.set_title("(b) Coverage of 90% intervals around H, by size", loc="left")
-    ax.set_xlabel("Quintile of last year's intake", labelpad=12)
+    ax.set_ylim(55, 102)
+    ax.set_title("(b) Coverage of 90% split-conformal intervals around H-Soft", loc="left")
+    ax.set_xlabel("Quintile of prior-year intake", labelpad=10)
     ax.set_ylabel("Empirical coverage (%)")
-    ax.legend(loc="lower left", frameon=False)
+    ax.legend(loc="lower left", frameon=False, fontsize=7.4)
     fig.tight_layout()
-    fig.savefig(FIG / "fig3_tails_intervals.pdf")
-    fig.savefig(OUT / "fig3_tails_intervals_preview.png", dpi=130)
+    fig.savefig(FIG / "fig3_v3_tails_intervals.pdf")
+    fig.savefig(OUT / "fig3_tails_intervals_preview.png", dpi=140)
+    plt.close(fig)
+
+
+def build_fig_fill_dist():
+    summ = json.loads((OUT / "reanalysis_summary.json").read_text(encoding="utf-8"))
+    fd = summ["robustness_r4"]["fill_dist_2023_2025"]
+
+    bin_keys = ["<0.50", "0.50-0.80", "0.80-0.98", "0.98-<1.00", "Exact 1.00", "(1.00, 1.05]", ">1.05"]
+    bin_lbls = ["<0.50", "0.50–\n0.80", "0.80–\n0.98", "0.98–\n<1.00", "Exact\n1.00", "1.00–\n1.05", ">1.05"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.6, 4.15), gridspec_kw={"width_ratios": [1.22, 1.0]})
+
+    # Panel (a): Empirical fill-ratio bin shares across 2023, 2024, and 2025 grain-consistent
+    ax = axes[0]
+    x = np.arange(len(bin_keys))
+    w = 0.26
+    series = [
+        (f"2023 observed (N = {fd['2023_all']['N']:,})", fd["2023_all"]["bins"], PURPLE, -w),
+        (f"2024 census (N = {fd['2024_census']['N']:,})", fd["2024_census"]["bins"], BLUE, 0.0),
+        (f"2025 grain-consistent (N = {fd['2025_clean']['N']:,})", fd["2025_clean"]["bins"], ORANGE, w),
+    ]
+    for lbl, bdict, col, dx in series:
+        vals = [bdict[k] for k in bin_keys]
+        bars = ax.bar(x + dx, vals, width=w * 0.92, color=col, edgecolor="white", linewidth=0.6, label=lbl, zorder=3)
+        # Annotate the exact 1.00 spike cleanly without grazing adjacent bars
+        v_ex = vals[4]
+        x_off = -4 if dx < 0 else (4 if dx > 0 else 0)
+        ha_lbl = "right" if dx < 0 else ("left" if dx > 0 else "center")
+        ax.annotate(f"{v_ex:.1f}%", (x[4] + dx, v_ex), xytext=(x_off, 3), textcoords="offset points",
+                    ha=ha_lbl, va="bottom", fontsize=7.0, color=col, fontweight="bold")
+    ax.set_xticks(x, bin_lbls)
+    ax.set_ylim(0, 73)
+    ax.set_ylabel("Share of programs (%)")
+    ax.set_xlabel(r"Realized fill ratio $\Phi_{i,t} = D_{i,t}/S_{i,t}$")
+    ax.set_title("(a) Fill-ratio distribution across analysis samples (2023–2025)", loc="left", color=INK)
+    ax.legend(loc="upper left", frameon=False, fontsize=7.6)
+
+    # Panel (b): Tier-level shortfall-tail share (<0.70) and exact-fill share (2024 vs 2025)
+    ax = axes[1]
+    tiers = ["Flagship Public", "Other Public", "Private", "International"]
+    tlbls = ["Flagship\nPublic", "Other\nPublic", "Private", "Inter-\nnational"]
+    xt = np.arange(len(tiers))
+    wt = 0.34
+    ph24 = [fd["by_tier_2024"].get(t, {}).get("severe_lt70_pct", 0.0) for t in tiers]
+    ph25 = [fd["by_tier_2025_clean"].get(t, {}).get("severe_lt70_pct", 0.0) for t in tiers]
+    ex24 = [fd["by_tier_2024"].get(t, {}).get("exact_pct", 0.0) for t in tiers]
+    ex25 = [fd["by_tier_2025_clean"].get(t, {}).get("exact_pct", 0.0) for t in tiers]
+
+    b1 = ax.bar(xt - wt / 2, ph24, width=wt * 0.90, color=BLUE, edgecolor="white", linewidth=0.6,
+                label="2024 shortfall tail ($\\Phi < 0.70$)", zorder=3)
+    b2 = ax.bar(xt + wt / 2, ph25, width=wt * 0.90, color=ORANGE, edgecolor="white", linewidth=0.6,
+                label="2025 shortfall tail ($\\Phi < 0.70$)", zorder=3)
+    for bars, col in [(b1, BLUE), (b2, ORANGE)]:
+        for bar in bars:
+            h = bar.get_height()
+            ax.annotate(f"{h:.1f}%", (bar.get_x() + bar.get_width() / 2, h), xytext=(0, 2.5),
+                        textcoords="offset points", ha="center", va="bottom", fontsize=7.1, color=INK2)
+    # Overlay reported exact-fill collapse as crisp markers on a shared % axis
+    ax.plot(xt - wt / 2, ex24, linestyle="none", marker="D", markersize=5.2, color=AQUA,
+            markeredgecolor="white", zorder=5, label="2024 reported exact fill ($\\Phi = 1$)")
+    ax.plot(xt + wt / 2, ex25, linestyle="none", marker="o", markersize=5.2, color=PURPLE,
+            markeredgecolor="white", zorder=5, label="2025 reported exact fill ($\\Phi = 1$)")
+    ax.set_xticks(xt, tlbls)
+    ax.set_ylim(0, 92)
+    ax.set_ylabel("Share of tier programs (%)")
+    ax.set_xlabel("Institutional governance tier")
+    ax.set_title("(b) Shortfall tail & reported exact fills by tier", loc="left", color=INK)
+    ax.legend(loc="upper right", frameon=False, fontsize=7.2, ncol=1)
+
+    fig.tight_layout()
+    fig.savefig(FIG / "fig2_fill_distribution.pdf")
+    fig.savefig(OUT / "fig2_fill_distribution_preview.png", dpi=140)
     plt.close(fig)
 
 
 if __name__ == "__main__":
+    build_fig_fill_dist()
     build_fig2()
     build_fig3()
-    print("Wrote", FIG / "fig2_accuracy.pdf", "and", FIG / "fig3_tails_intervals.pdf")
+    print("Wrote", FIG / "fig2_fill_distribution.pdf", ",", FIG / "fig2_v3_accuracy.pdf", "and", FIG / "fig3_v3_tails_intervals.pdf")

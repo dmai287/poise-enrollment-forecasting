@@ -1,26 +1,23 @@
 cff-version: 1.2.0
 message: "If you use this software or replication code, please cite it using these metadata."
-title: "Replication code for: Higher Education Enrollment Forecasting: A Hurdle-Stacking Machine Learning Algorithm"
-version: 1.0.0
-date-released: "2026-11-18"
+title: "Replication code for: Forecasting Against a Published Ceiling: Quota-Anchored Targets, Censored Benchmarks, and Out-of-Time Evaluation of University Intake"
+version: 2.1.0
+date-released: "2026-12-06"
 type: software
 authors:
   - family-names: Mai
     given-names: Dat Tat
-    affiliation: RMIT University
+    affiliation: RMIT University Vietnam
     orcid: "https://orcid.org/0009-0006-5256-5646"
   - family-names: Kang
     given-names: James Jin
-    affiliation: RMIT University
+    affiliation: RMIT University Vietnam
     orcid: "https://orcid.org/0000-0002-0242-4187"
 license: MIT
-repository-code: "https://github.com/dmai287/poise-enrollment-forecasting"
 keywords:
-  - higher education
-  - enrollment forecasting
-  - admission quotas
-  - phantom quotas
-  - stacking ensemble
-  - hurdle model
+  - forecast combination
+  - censored regression
+  - hurdle models
+  - asymmetric loss
   - conformal prediction
-  - Vietnam
+  - structural breaks
